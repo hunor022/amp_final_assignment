@@ -9,6 +9,8 @@ exp_id: ${model.name}_ep_${epochs}
 data_root: data/view_of_delft
 output_dir: outputs/${exp_id}
 
+sweep: 5
+
 checkpoint_path:
 
 class_namses: ['Car', 'Pedestrian', 'Cyclist']

@@ -23,7 +23,7 @@ def eval(cfg: DictConfig) -> None:
     print('Evaluating model...')
     L.seed_everything(cfg.seed, workers=True)
     
-    val_dataset = ViewOfDelft(data_root=cfg.data_root, split='val')
+    val_dataset = ViewOfDelft(data_root=cfg.data_root, split='val', sweep=cfg.sweep)
     val_dataloader = DataLoader(val_dataset, 
                                 batch_size=1, 
                                 num_workers=cfg.num_workers, 

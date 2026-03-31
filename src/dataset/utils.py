@@ -14,4 +14,3 @@ def collate_vod_batch(batch):
         gt_bboxes_3d = gt_bboxes_3d_list,
         metas = meta_list
     )
-    

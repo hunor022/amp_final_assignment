@@ -5,7 +5,7 @@ from src.model.utils import LiDARInstance3DBoxes
 import torch
 from torch.utils.data import Dataset
 
-from vod.configuration import KittiLocations
+from src.dataset.new_kitti_locations import NewKittiLocations
 from vod.frame import FrameDataLoader, FrameTransformMatrix, homogeneous_transformation
 
 class ViewOfDelft(Dataset):
@@ -35,9 +35,10 @@ class ViewOfDelft(Dataset):
     }
     
     def __init__(self, 
-                 data_root = 'data/view_of_delft', 
+                 data_root = 'data/view_of_delft',
                  sequential_loading=False,
-                 split = 'train'):
+                 split = 'train',
+                 sweep = 5):
         super().__init__()
         
         self.data_root = data_root
@@ -49,7 +50,7 @@ class ViewOfDelft(Dataset):
             lines = f.readlines()
             self.sample_list = [line.strip() for line in lines]
         
-        self.vod_kitti_locations = KittiLocations(root_dir = data_root)
+        self.vod_kitti_locations = NewKittiLocations(root_dir = data_root, sweep=sweep)
     def __len__(self):
         return len(self.sample_list)
 
@@ -108,6 +109,4 @@ class ViewOfDelft(Dataset):
                 num_frame = num_frame 
             )
         )
-    
-
         

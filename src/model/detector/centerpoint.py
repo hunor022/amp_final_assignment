@@ -169,7 +169,7 @@ class CenterPoint(L.LightningModule):
         ))
     
     def on_validation_epoch_end(self):
-        if (not self.save_results) or self.training: 
+        if (not self.save_results) or self.training:
             tmp_dir = tempfile.TemporaryDirectory()
             working_dir = tmp_dir.name
         else:
