@@ -37,7 +37,8 @@ class PillarFeatureNet(nn.Module):
                  voxel_size=(0.2, 0.2, 4),
                  point_cloud_range=(0, -40, -3, 70.4, 40, 1),
                  mode='max',
-                 legacy=True):
+                 legacy=True,
+                 use_voxel_doppler=False):
         super().__init__()
         assert len(feat_channels) > 0
         self.legacy = legacy
@@ -50,6 +51,7 @@ class PillarFeatureNet(nn.Module):
         self._with_distance = with_distance
         self._with_cluster_center = with_cluster_center
         self._with_voxel_center = with_voxel_center
+        self.use_voxel_doppler = use_voxel_doppler
         self.fp16_enabled = False
         # Create PillarFeatureNet layers
         self.in_channels = in_channels
@@ -77,7 +79,7 @@ class PillarFeatureNet(nn.Module):
         self.y_offset = self.vy / 2 + point_cloud_range[1]
         self.point_cloud_range = point_cloud_range
 
-    def forward(self, features, num_points, coors):
+    def forward(self, features, num_points, coors, voxel_doppler=None):
         """Forward function.
 
         Args:
@@ -135,5 +137,11 @@ class PillarFeatureNet(nn.Module):
 
         for pfn in self.pfn_layers:
             features = pfn(features, num_points)
+        features = features.squeeze(1)
 
-        return features.squeeze(1)
+        if self.use_voxel_doppler:
+            if voxel_doppler is None:
+                voxel_doppler = features.new_zeros((features.size(0), ))
+            features = torch.cat([features, voxel_doppler.unsqueeze(1).type_as(features)], dim=1)
+
+        return features

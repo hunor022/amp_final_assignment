@@ -22,8 +22,8 @@ from src.dataset import ViewOfDelft, collate_vod_batch
 def train(cfg: DictConfig)-> None:
     L.seed_everything(cfg.seed, workers=True)
     
-    train_dataset = ViewOfDelft(data_root=cfg.data_root, split='train')
-    val_dataset = ViewOfDelft(data_root=cfg.data_root, split='val')
+    train_dataset = ViewOfDelft(data_root=cfg.data_root, split='train', sweep=cfg.sweep)
+    val_dataset = ViewOfDelft(data_root=cfg.data_root, split='val', sweep=cfg.sweep)
     
     train_dataloader = DataLoader(train_dataset, 
                                   batch_size=cfg.batch_size, 
@@ -75,7 +75,7 @@ def train(cfg: DictConfig)-> None:
                 train_dataloaders=train_dataloader,
                 val_dataloaders=val_dataloader,
                 ckpt_path=cfg.checkpoint_path)
-    #wandb.finish()
+    # wandb.finish()
     
 if __name__ == '__main__':
     train()

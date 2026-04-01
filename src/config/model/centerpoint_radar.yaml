@@ -12,13 +12,17 @@ pts_voxel_layer:
   voxel_size: ${model.voxel_size}
   point_cloud_range: ${model.point_cloud_range}
   max_voxels: [8000, 20000]
+  return_voxel_doppler: TRUE
+  doppler_index: 5
+  doppler_reduce: 'mean'
 
 voxel_encoder:
   in_channels: 7
-  feat_channels: [64]
+  feat_channels: [63]
   with_distance: FALSE
   voxel_size: ${model.voxel_size}
   point_cloud_range: ${model.point_cloud_range}
+  use_voxel_doppler: TRUE
 
 middle_encoder:
   in_channels: 64

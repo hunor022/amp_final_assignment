@@ -1,11 +1,12 @@
 import os
 import numpy as np
 from src.model.utils import LiDARInstance3DBoxes
+from src.model.utils import random_rotation_augmentation
 
 import torch
 from torch.utils.data import Dataset
 
-from vod.configuration import KittiLocations
+from src.dataset.new_kitti_locations import NewKittiLocations
 from vod.frame import FrameDataLoader, FrameTransformMatrix, homogeneous_transformation
 
 class ViewOfDelft(Dataset):
@@ -35,9 +36,10 @@ class ViewOfDelft(Dataset):
     }
     
     def __init__(self, 
-                 data_root = 'data/view_of_delft', 
+                 data_root = 'data/view_of_delft',
                  sequential_loading=False,
-                 split = 'train'):
+                 split = 'train',
+                 sweep = 5):
         super().__init__()
         
         self.data_root = data_root
@@ -49,7 +51,7 @@ class ViewOfDelft(Dataset):
             lines = f.readlines()
             self.sample_list = [line.strip() for line in lines]
         
-        self.vod_kitti_locations = KittiLocations(root_dir = data_root)
+        self.vod_kitti_locations = NewKittiLocations(root_dir = data_root, sweep=sweep)
     def __len__(self):
         return len(self.sample_list)
 
@@ -60,7 +62,12 @@ class ViewOfDelft(Dataset):
         local_transforms = FrameTransformMatrix(vod_frame_data)
         
         radar_data = vod_frame_data.radar_data
-
+        if radar_data.shape[0] > 0:
+            radar_homo = np.ones((radar_data.shape[0], 4), dtype=np.float32)
+            radar_homo[:, :3] = radar_data[:, :3]
+            radar_lidar = homogeneous_transformation(radar_homo, local_transforms.t_lidar_radar)
+            radar_data = radar_data.copy()
+            radar_data[:, :3] = radar_lidar[:, :3]
         
         gt_labels_3d_list = []
         gt_bboxes_3d_list = []
@@ -83,15 +90,27 @@ class ViewOfDelft(Dataset):
                     bbox3d_rot = np.array([label[self.LABEL_MAPPING['bbox3d_rotation']]], dtype=np.float32)
                 
                     gt_bboxes_3d_list.append(np.concatenate([bbox3d_locs, bbox3d_dims, bbox3d_rot], axis=0))
-
-        radar_data = torch.tensor(radar_data)
         
         if gt_bboxes_3d_list == []:
             gt_labels_3d = np.array([0])
-            gt_bboxes_3d = np.zeros((1,7))
+            gt_bboxes_3d = np.zeros((0,7), dtype=np.float32)
         else:
             gt_labels_3d = np.array(gt_labels_3d_list, dtype=np.int64)
             gt_bboxes_3d = np.stack(gt_bboxes_3d_list, axis=0)
+
+        augmented_points, gt_bboxes_3d = random_rotation_augmentation(
+            radar_data,
+            gt_bboxes_3d,
+            split=self.split,
+            rotation_range=(-np.pi/4, np.pi/4),
+            keep_original=True, 
+            flip_prob_y=0.0
+        )
+
+        radar_data = torch.tensor(augmented_points)
+
+        if gt_bboxes_3d.shape[0] == 0:
+            gt_bboxes_3d = np.zeros((1,7), dtype=np.float32)
         
         gt_bboxes_3d = LiDARInstance3DBoxes(
             gt_bboxes_3d,
@@ -108,6 +127,4 @@ class ViewOfDelft(Dataset):
                 num_frame = num_frame 
             )
         )
-    
-
         

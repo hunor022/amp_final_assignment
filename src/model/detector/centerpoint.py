@@ -9,9 +9,9 @@ import torch.nn.functional as F
 from collections import OrderedDict
 
 from vod.evaluation import Evaluation
-from vod.configuration import KittiLocations
+#from vod.configuration import KittiLocations
 from vod.frame import FrameDataLoader, FrameTransformMatrix, homogeneous_transformation
-
+from src.dataset.new_kitti_locations import NewKittiLocations
 
 import lightning as L
 import torch.distributed as dist
@@ -50,10 +50,11 @@ class CenterPoint(L.LightningModule):
         
         self.optimizer_config = config.get('optimizer', None)
         
-        self.vod_kitti_locations = KittiLocations(root_dir = self.data_root, 
-                                     output_dir= self.output_dir,
-                                     frame_set_path='',
-                                     pred_dir='',)
+        self.vod_kitti_locations = NewKittiLocations(root_dir = self.data_root, 
+                                                     output_dir= self.output_dir,
+                                                     frame_set_path='',
+                                                     pred_dir='', 
+                                                     sweep=5)
         self.inference_mode = config.get('inference_mode', 'val')
         self.save_results = config.get('save_preds_results', False)
         self.val_results_list =[]
@@ -62,8 +63,14 @@ class CenterPoint(L.LightningModule):
     def voxelize(self, points):
         voxel_dict = dict()
         voxels, coors, num_points = [], [], []
+        voxel_doppler = []
         for i, res in enumerate(points):
-            res_voxels, res_coors, res_num_points = self.voxel_layer(res.cuda())
+            voxel_out = self.voxel_layer(res.cuda())
+            if isinstance(voxel_out, tuple) and len(voxel_out) == 4:
+                res_voxels, res_coors, res_num_points, res_voxel_doppler = voxel_out
+                voxel_doppler.append(res_voxel_doppler)
+            else:
+                res_voxels, res_coors, res_num_points = voxel_out
             res_coors = F.pad(res_coors, (1, 0), mode='constant', value=i)
             voxels.append(res_voxels)
             coors.append(res_coors)
@@ -76,6 +83,8 @@ class CenterPoint(L.LightningModule):
         voxel_dict['voxels'] = voxels
         voxel_dict['num_points'] = num_points
         voxel_dict['coors'] = coors
+        if len(voxel_doppler) > 0:
+            voxel_dict['voxel_doppler'] = torch.cat(voxel_doppler, dim=0)
 
         return voxel_dict
     
@@ -86,8 +95,10 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-    
-        voxel_features = self.voxel_encoder(voxels, num_points, coors)
+        voxel_doppler = None
+        #voxel_dict.get('voxel_doppler', None)
+
+        voxel_features = self.voxel_encoder(voxels, num_points, coors, voxel_doppler)
         bs = coors[-1,0].item() + 1
         bev_feats = self.middle_encoder(voxel_features, coors, bs)        
         backbone_feats = self.backbone(bev_feats)
@@ -169,7 +180,7 @@ class CenterPoint(L.LightningModule):
         ))
     
     def on_validation_epoch_end(self):
-        if (not self.save_results) or self.training: 
+        if (not self.save_results) or self.training:
             tmp_dir = tempfile.TemporaryDirectory()
             working_dir = tmp_dir.name
         else:

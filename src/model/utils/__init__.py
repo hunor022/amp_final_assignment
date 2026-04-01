@@ -4,3 +4,4 @@ from .base_box3d import BaseInstance3DBoxes
 from .base_points import BasePoints
 from .lidar_box3d import LiDARInstance3DBoxes
 from .centerpoint_bbox_coders import CenterPointBBoxCoder
+from .radar_augmentation import random_rotation_augmentation

@@ -9,3 +9,5 @@ num_workers: 2
 checkpoint_path: None
 data_root: data/view_of_delft
 output_dir: outputs/${exp_id}
+
+sweep: 5
