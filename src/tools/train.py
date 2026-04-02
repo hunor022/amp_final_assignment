@@ -69,6 +69,8 @@ def train(cfg: DictConfig)-> None:
         max_epochs=cfg.epochs,
         sync_batchnorm=cfg.sync_bn,
         enable_model_summary= True,
+        precision="16-mixed",
+        gradient_clip_val=2.0,
     )
     
     trainer.fit(model, 

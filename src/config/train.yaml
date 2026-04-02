@@ -4,7 +4,7 @@ defaults:
 
 seed: 47020
 
-exp_id: ${model.name}_ep_${epochs}
+exp_id: ${model.name}ep${epochs}
 
 data_root: data/view_of_delft
 output_dir: outputs/${exp_id}
@@ -13,7 +13,7 @@ sweep: 5
 
 checkpoint_path:
 
-class_namses: ['Car', 'Pedestrian', 'Cyclist']
+class_names: ['Car', 'Pedestrian', 'Cyclist']
 # trainer:
 num_workers: 2
 gpus: [0] # will change in code: torch.cuda.device_count()
@@ -25,6 +25,3 @@ epochs: 50
 log_every: 50
 val_every: 3
 save_top_model: 5
-
-
-

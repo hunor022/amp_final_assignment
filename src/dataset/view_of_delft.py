@@ -62,6 +62,7 @@ class ViewOfDelft(Dataset):
         local_transforms = FrameTransformMatrix(vod_frame_data)
         
         radar_data = vod_frame_data.radar_data
+        
         if radar_data.shape[0] > 0:
             radar_homo = np.ones((radar_data.shape[0], 4), dtype=np.float32)
             radar_homo[:, :3] = radar_data[:, :3]
@@ -92,22 +93,22 @@ class ViewOfDelft(Dataset):
                     gt_bboxes_3d_list.append(np.concatenate([bbox3d_locs, bbox3d_dims, bbox3d_rot], axis=0))
         
         if gt_bboxes_3d_list == []:
-            gt_labels_3d = np.array([0])
+            gt_labels_3d = np.array([], dtype=np.int64)
             gt_bboxes_3d = np.zeros((0,7), dtype=np.float32)
         else:
             gt_labels_3d = np.array(gt_labels_3d_list, dtype=np.int64)
             gt_bboxes_3d = np.stack(gt_bboxes_3d_list, axis=0)
 
-        augmented_points, gt_bboxes_3d = random_rotation_augmentation(
+        radar_data, gt_bboxes_3d, gt_labels_3d = random_rotation_augmentation(
             radar_data,
             gt_bboxes_3d,
+            labels=gt_labels_3d,
             split=self.split,
-            rotation_range=(-np.pi/4, np.pi/4),
             keep_original=True, 
-            flip_prob_y=0.0
+            flip_prob_y=1.0
         )
 
-        radar_data = torch.tensor(augmented_points)
+        radar_data = torch.tensor(radar_data)
 
         if gt_bboxes_3d.shape[0] == 0:
             gt_bboxes_3d = np.zeros((1,7), dtype=np.float32)

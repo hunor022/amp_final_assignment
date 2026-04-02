@@ -2,6 +2,7 @@ import os
 import tempfile
 import pickle
 from datetime import datetime
+import math
 
 import numpy as np 
 import torch
@@ -49,6 +50,14 @@ class CenterPoint(L.LightningModule):
         self.head = CenterHead(**head_config)
         
         self.optimizer_config = config.get('optimizer', None)
+        self.lr_schedule_config = config.get('lr_schedule', {})
+        doppler_cfg = config.get('voxel_doppler', {})
+        self.use_voxel_doppler = bool(
+            voxel_encoder_config.get('use_voxel_doppler', False)
+            and doppler_cfg.get('enabled', True)
+        )
+        self.voxel_doppler_channel_index = int(doppler_cfg.get('channel_index', 5))
+        self.voxel_doppler_reduction = str(doppler_cfg.get('reduction', 'mean_std')).lower()
         
         self.vod_kitti_locations = NewKittiLocations(root_dir = self.data_root, 
                                                      output_dir= self.output_dir,
@@ -95,8 +104,7 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-        voxel_doppler = None
-        #voxel_dict.get('voxel_doppler', None)
+        voxel_doppler = voxel_dict.get('voxel_doppler', None)
 
         voxel_features = self.voxel_encoder(voxels, num_points, coors, voxel_doppler)
         bs = coors[-1,0].item() + 1
@@ -134,8 +142,37 @@ class CenterPoint(L.LightningModule):
     
     def configure_optimizers(self):
         optimizer = torch.optim.AdamW(self.parameters(), **self.optimizer_config)
-        return optimizer
-    
+        lr_cfg = self.lr_schedule_config or {}
+        if not lr_cfg.get('enabled', True):
+            return optimizer
+
+        trainer_max_epochs = getattr(getattr(self, 'trainer', None), 'max_epochs', None)
+        total_epochs = int(trainer_max_epochs) if trainer_max_epochs else int(lr_cfg.get('total_epochs', 50))
+        warmup_ratio = float(lr_cfg.get('warmup_ratio', 0.1))
+        min_lr_ratio = float(lr_cfg.get('min_lr_ratio', 0.05))
+
+        warmup_epochs = max(1, int(total_epochs * warmup_ratio))
+
+        def lr_lambda(epoch: int) -> float:
+            if epoch < warmup_epochs:
+                warmup_scale = float(epoch + 1) / float(warmup_epochs)
+                return max(min_lr_ratio, warmup_scale)
+
+            decay_span = max(1, total_epochs - warmup_epochs)
+            progress = min(1.0, max(0.0, float(epoch - warmup_epochs) / float(decay_span)))
+            cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+            return min_lr_ratio + (1.0 - min_lr_ratio) * cosine
+
+        scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_lambda)
+        return {
+            'optimizer': optimizer,
+            'lr_scheduler': {
+                'scheduler': scheduler,
+                'interval': 'epoch',
+                'frequency': 1,
+                'name': 'lr',
+            }
+        }
     
     def validation_step(self, batch, batch_idx):
         assert len(batch['pts']) == 1, 'Batch size should be 1 for validation'
