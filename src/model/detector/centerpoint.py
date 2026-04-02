@@ -1,8 +1,8 @@
 import os
 import tempfile
 import pickle
-from datetime import datetime
 import math
+from datetime import datetime
 
 import numpy as np 
 import torch
@@ -92,8 +92,27 @@ class CenterPoint(L.LightningModule):
         voxel_dict['voxels'] = voxels
         voxel_dict['num_points'] = num_points
         voxel_dict['coors'] = coors
-        if len(voxel_doppler) > 0:
-            voxel_dict['voxel_doppler'] = torch.cat(voxel_doppler, dim=0)
+        if self.use_voxel_doppler:
+            max_channel_index = voxels.size(-1) - 1
+            channel_index = max(0, min(self.voxel_doppler_channel_index, max_channel_index))
+            point_doppler = voxels[:, :, channel_index]
+            valid_mask = torch.arange(voxels.size(1), device=voxels.device).unsqueeze(0) < num_points.unsqueeze(1)
+            valid_mask = valid_mask.type_as(point_doppler)
+            counts = num_points.clamp(min=1).type_as(point_doppler)
+            masked_doppler = point_doppler * valid_mask
+            voxel_doppler_mean = masked_doppler.sum(dim=1) / counts
+
+            if self.voxel_doppler_reduction == 'sum':
+                voxel_doppler_tensor = masked_doppler.sum(dim=1, keepdim=True)
+            elif self.voxel_doppler_reduction in {'mean_std', 'mean+std', 'stats'}:
+                centered = (point_doppler - voxel_doppler_mean.unsqueeze(1)) * valid_mask
+                voxel_doppler_var = (centered * centered).sum(dim=1) / counts
+                voxel_doppler_std = torch.sqrt(torch.clamp(voxel_doppler_var, min=0.0))
+                voxel_doppler_tensor = torch.stack([voxel_doppler_mean, voxel_doppler_std], dim=1)
+            else:
+                voxel_doppler_tensor = voxel_doppler_mean.unsqueeze(1)
+
+            voxel_dict['voxel_doppler'] = voxel_doppler_tensor
 
         return voxel_dict
     
@@ -173,6 +192,7 @@ class CenterPoint(L.LightningModule):
                 'name': 'lr',
             }
         }
+    
     
     def validation_step(self, batch, batch_idx):
         assert len(batch['pts']) == 1, 'Batch size should be 1 for validation'

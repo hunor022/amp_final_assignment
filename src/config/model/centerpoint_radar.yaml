@@ -1,5 +1,4 @@
 name: centerpoint_radar
-exp_id: ${exp_id}
 
 data_root: ${data_root}
 class_names: ['Car', 'Pedestrian', 'Cyclist']
@@ -12,17 +11,20 @@ pts_voxel_layer:
   voxel_size: ${model.voxel_size}
   point_cloud_range: ${model.point_cloud_range}
   max_voxels: [8000, 20000]
-  return_voxel_doppler: TRUE
-  doppler_index: 5
-  doppler_reduce: 'max_abs'
 
 voxel_encoder:
-  in_channels: 7
-  feat_channels: [64]
+  in_channels: 8
+  feat_channels: [63]
   with_distance: FALSE
   voxel_size: ${model.voxel_size}
   point_cloud_range: ${model.point_cloud_range}
   use_voxel_doppler: TRUE
+  voxel_doppler_channels: 1
+
+voxel_doppler:
+  enabled: TRUE
+  channel_index: 5
+  reduction: mean
 
 middle_encoder:
   in_channels: 64
@@ -100,3 +102,8 @@ head:
 optimizer:
   lr: 0.001
   weight_decay: 0.01
+
+lr_schedule:
+  enabled: TRUE
+  warmup_ratio: 0.1
+  min_lr_ratio: 0.05

@@ -4,7 +4,7 @@ defaults:
 
 seed: 47020
 
-exp_id: ${model.name}ep${epochs}
+exp_id: ${model.name}_ep_${epochs}
 
 data_root: data/view_of_delft
 output_dir: outputs/${exp_id}

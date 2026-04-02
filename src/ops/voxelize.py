@@ -125,10 +125,7 @@ class Voxelization(nn.Module):
                  point_cloud_range: List,
                  max_num_points: int,
                  max_voxels: Union[tuple, int] = 20000,
-                 deterministic: bool = True,
-                 return_voxel_doppler: bool = False,
-                 doppler_index: int = 5,
-                 doppler_reduce: str = 'mean'):
+                 deterministic: bool = True):
         """
         Args:
             voxel_size (list): list [x, y, z] size of three dimension
@@ -158,14 +155,6 @@ class Voxelization(nn.Module):
         else:
             self.max_voxels = _pair(max_voxels)
         self.deterministic = deterministic
-        self.return_voxel_doppler = return_voxel_doppler
-        self.doppler_index = doppler_index
-        self.doppler_reduce = doppler_reduce
-
-        assert self.doppler_reduce in {'mean', 'max_abs', 'first', 'last', 'median'}, (
-            f'Unsupported doppler_reduce={self.doppler_reduce}. '
-            "Use one of {'mean', 'max_abs', 'first', 'last', 'median'}."
-        )
 
         point_cloud_range = torch.tensor(
             point_cloud_range, dtype=torch.float32)
@@ -180,65 +169,15 @@ class Voxelization(nn.Module):
         # [w, h, d] -> [d, h, w]
         self.pcd_shape = [*input_feat_shape, 1][::-1]
 
-    def _reduce_voxel_doppler(self, voxels: torch.Tensor,
-                              num_points_per_voxel: torch.Tensor) -> torch.Tensor:
-        """Compute one Doppler value per voxel from kept points only."""
-        if self.doppler_index >= voxels.size(-1):
-            raise ValueError(
-                f'doppler_index={self.doppler_index} out of bounds for point dim={voxels.size(-1)}'
-            )
-
-        doppler_vals = voxels[:, :, self.doppler_index]
-        max_points = doppler_vals.size(1)
-        point_ids = torch.arange(max_points, device=doppler_vals.device).unsqueeze(0)
-        valid_mask = point_ids < num_points_per_voxel.unsqueeze(1)
-
-        if self.doppler_reduce == 'mean':
-            doppler_sum = (doppler_vals * valid_mask).sum(dim=1)
-            denom = num_points_per_voxel.clamp(min=1).type_as(doppler_sum)
-            return doppler_sum / denom
-
-        if self.doppler_reduce == 'max_abs':
-            masked_abs = torch.where(valid_mask, doppler_vals.abs(), torch.full_like(doppler_vals, -1))
-            max_idx = masked_abs.argmax(dim=1)
-            return doppler_vals.gather(1, max_idx.unsqueeze(1)).squeeze(1)
-
-        if self.doppler_reduce == 'first':
-            return doppler_vals[:, 0]
-
-        if self.doppler_reduce == 'last':
-            last_idx = (num_points_per_voxel.clamp(min=1) - 1).to(torch.long)
-            return doppler_vals.gather(1, last_idx.unsqueeze(1)).squeeze(1)
-
-        # median
-        median_vals = []
-        for vals, n in zip(doppler_vals, num_points_per_voxel):
-            valid = vals[:int(n.item())]
-            if valid.numel() == 0:
-                median_vals.append(vals.new_tensor(0.0))
-            else:
-                median_vals.append(valid.median())
-        return torch.stack(median_vals, dim=0)
-
     def forward(self, input: torch.Tensor) -> torch.Tensor:
         if self.training:
             max_voxels = self.max_voxels[0]
         else:
             max_voxels = self.max_voxels[1]
 
-        voxel_out = voxelization(input, self.voxel_size, self.point_cloud_range,
-                                 self.max_num_points, max_voxels,
-                                 self.deterministic)
-
-        if not self.return_voxel_doppler:
-            return voxel_out
-
-        if not isinstance(voxel_out, tuple) or len(voxel_out) != 3:
-            raise RuntimeError('Voxel Doppler output requires hard voxelization outputs (voxels, coors, num_points).')
-
-        voxels, coors, num_points_per_voxel = voxel_out
-        voxel_doppler = self._reduce_voxel_doppler(voxels, num_points_per_voxel)
-        return voxels, coors, num_points_per_voxel, voxel_doppler
+        return voxelization(input, self.voxel_size, self.point_cloud_range,
+                            self.max_num_points, max_voxels,
+                            self.deterministic)
 
     def __repr__(self):
         s = self.__class__.__name__ + '('

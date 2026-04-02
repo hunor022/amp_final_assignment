@@ -11,7 +11,7 @@ from  omegaconf import DictConfig, OmegaConf
 
 import lightning as L
 from lightning.pytorch.loggers import WandbLogger
-from lightning.pytorch.callbacks import ModelCheckpoint, LearningRateMonitor
+from lightning.pytorch.callbacks import ModelCheckpoint, LearningRateMonitor, EarlyStopping, StochasticWeightAveraging
 
 import torch
 from torch.utils.data import DataLoader
@@ -46,7 +46,8 @@ def train(cfg: DictConfig)-> None:
             auto_insert_metric_name=False,
             save_top_k=cfg.save_top_model,
         ),
-        LearningRateMonitor(logging_interval="epoch")
+        LearningRateMonitor(logging_interval="epoch"),
+        EarlyStopping(monitor="validation/entire_area/mAP", mode="max", patience=7)
     ]
     logger = WandbLogger(
         save_dir=osp.join(cfg.output_dir, 'wandb_logs'),
