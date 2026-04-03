@@ -1,10 +1,9 @@
 name: centerpoint_radar
-exp_id: ${exp_id}
 
 data_root: ${data_root}
 class_names: ['Car', 'Pedestrian', 'Cyclist']
 point_cloud_range: [0, -25.6, -3, 51.2, 25.6, 2]
-voxel_size: [0.32, 0.32, 5]
+voxel_size: [0.16, 0.16, 5]
 output_dir: ${output_dir}
 
 pts_voxel_layer:
@@ -14,15 +13,22 @@ pts_voxel_layer:
   max_voxels: [8000, 20000]
 
 voxel_encoder:
-  in_channels: 8
+  in_channels: 7
   feat_channels: [64]
-  with_distance: FALSE
+  with_distance: TRUE
   voxel_size: ${model.voxel_size}
   point_cloud_range: ${model.point_cloud_range}
+  use_voxel_doppler: FALSE
+  voxel_doppler_channels: 0
+
+voxel_doppler:
+  enabled: FALSE
+  channel_index: 5
+  reduction: mean
 
 middle_encoder:
   in_channels: 64
-  output_shape: [160, 160]
+  output_shape: [320, 320]
 
 backbone:
   in_channels: 64
@@ -55,7 +61,7 @@ head:
     max_num: 350
     score_threshold: 0.1
     out_size_factor: 2
-    voxel_size: [0.32, 0.32]
+    voxel_size: [0.16, 0.16]
     code_size: 7
   separate_head:
     in_channels: ~
@@ -70,7 +76,7 @@ head:
     loss_weight: 0.25
   norm_bbox: TRUE
   train_cfg:
-    grid_size: [160, 160, 1]
+    grid_size: [320, 320, 1]
     point_cloud_range: ${model.point_cloud_range}
     voxel_size: ${model.voxel_size}
     out_size_factor: 2
@@ -96,3 +102,8 @@ head:
 optimizer:
   lr: 0.001
   weight_decay: 0.01
+
+lr_schedule:
+  enabled: TRUE
+  warmup_ratio: 0.1
+  min_lr_ratio: 0.05
