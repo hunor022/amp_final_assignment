@@ -1,8 +1,8 @@
 import os
 import tempfile
 import pickle
-import math
 from datetime import datetime
+import math
 
 import numpy as np 
 import torch
@@ -72,14 +72,8 @@ class CenterPoint(L.LightningModule):
     def voxelize(self, points):
         voxel_dict = dict()
         voxels, coors, num_points = [], [], []
-        voxel_doppler = []
         for i, res in enumerate(points):
-            voxel_out = self.voxel_layer(res.cuda())
-            if isinstance(voxel_out, tuple) and len(voxel_out) == 4:
-                res_voxels, res_coors, res_num_points, res_voxel_doppler = voxel_out
-                voxel_doppler.append(res_voxel_doppler)
-            else:
-                res_voxels, res_coors, res_num_points = voxel_out
+            res_voxels, res_coors, res_num_points = self.voxel_layer(res.cuda())
             res_coors = F.pad(res_coors, (1, 0), mode='constant', value=i)
             voxels.append(res_voxels)
             coors.append(res_coors)
@@ -92,27 +86,6 @@ class CenterPoint(L.LightningModule):
         voxel_dict['voxels'] = voxels
         voxel_dict['num_points'] = num_points
         voxel_dict['coors'] = coors
-        if self.use_voxel_doppler:
-            max_channel_index = voxels.size(-1) - 1
-            channel_index = max(0, min(self.voxel_doppler_channel_index, max_channel_index))
-            point_doppler = voxels[:, :, channel_index]
-            valid_mask = torch.arange(voxels.size(1), device=voxels.device).unsqueeze(0) < num_points.unsqueeze(1)
-            valid_mask = valid_mask.type_as(point_doppler)
-            counts = num_points.clamp(min=1).type_as(point_doppler)
-            masked_doppler = point_doppler * valid_mask
-            voxel_doppler_mean = masked_doppler.sum(dim=1) / counts
-
-            if self.voxel_doppler_reduction == 'sum':
-                voxel_doppler_tensor = masked_doppler.sum(dim=1, keepdim=True)
-            elif self.voxel_doppler_reduction in {'mean_std', 'mean+std', 'stats'}:
-                centered = (point_doppler - voxel_doppler_mean.unsqueeze(1)) * valid_mask
-                voxel_doppler_var = (centered * centered).sum(dim=1) / counts
-                voxel_doppler_std = torch.sqrt(torch.clamp(voxel_doppler_var, min=0.0))
-                voxel_doppler_tensor = torch.stack([voxel_doppler_mean, voxel_doppler_std], dim=1)
-            else:
-                voxel_doppler_tensor = voxel_doppler_mean.unsqueeze(1)
-
-            voxel_dict['voxel_doppler'] = voxel_doppler_tensor
 
         return voxel_dict
     
@@ -123,9 +96,8 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-        voxel_doppler = voxel_dict.get('voxel_doppler', None)
 
-        voxel_features = self.voxel_encoder(voxels, num_points, coors, voxel_doppler)
+        voxel_features = self.voxel_encoder(voxels, num_points, coors)
         bs = coors[-1,0].item() + 1
         bev_feats = self.middle_encoder(voxel_features, coors, bs)        
         backbone_feats = self.backbone(bev_feats)
@@ -192,7 +164,6 @@ class CenterPoint(L.LightningModule):
                 'name': 'lr',
             }
         }
-    
     
     def validation_step(self, batch, batch_idx):
         assert len(batch['pts']) == 1, 'Batch size should be 1 for validation'
