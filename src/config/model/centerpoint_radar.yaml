@@ -13,7 +13,6 @@ pts_voxel_layer:
   point_cloud_range: ${model.point_cloud_range}
   max_voxels: [8000, 20000]
 
-
 voxel_encoder:
   in_channels: 8
   feat_channels: [64]
@@ -97,8 +96,3 @@ head:
 optimizer:
   lr: 0.001
   weight_decay: 0.01
-
-lr_schedule:
-  enabled: TRUE
-  warmup_ratio: 0.1
-  min_lr_ratio: 0.05

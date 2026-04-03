@@ -89,7 +89,6 @@ class PillarFeatureNet(nn.Module):
         Returns:
             torch.Tensor: Features of pillars.
         """
-
         features_ls = [features]
         # Find distance of x, y, and z from cluster center
         if self._with_cluster_center:

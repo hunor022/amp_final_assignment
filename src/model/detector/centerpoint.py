@@ -51,13 +51,6 @@ class CenterPoint(L.LightningModule):
         
         self.optimizer_config = config.get('optimizer', None)
         self.lr_schedule_config = config.get('lr_schedule', {})
-        doppler_cfg = config.get('voxel_doppler', {})
-        self.use_voxel_doppler = bool(
-            voxel_encoder_config.get('use_voxel_doppler', False)
-            and doppler_cfg.get('enabled', True)
-        )
-        self.voxel_doppler_channel_index = int(doppler_cfg.get('channel_index', 5))
-        self.voxel_doppler_reduction = str(doppler_cfg.get('reduction', 'mean_std')).lower()
         
         self.vod_kitti_locations = NewKittiLocations(root_dir = self.data_root, 
                                                      output_dir= self.output_dir,
@@ -96,7 +89,6 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-
         voxel_features = self.voxel_encoder(voxels, num_points, coors)
         bs = coors[-1,0].item() + 1
         bev_feats = self.middle_encoder(voxel_features, coors, bs)        

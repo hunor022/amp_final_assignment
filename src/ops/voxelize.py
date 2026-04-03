@@ -125,7 +125,7 @@ class Voxelization(nn.Module):
                  point_cloud_range: List,
                  max_num_points: int,
                  max_voxels: Union[tuple, int] = 20000,
-                 deterministic: bool = True,):
+                 deterministic: bool = True):
         """
         Args:
             voxel_size (list): list [x, y, z] size of three dimension
@@ -176,8 +176,8 @@ class Voxelization(nn.Module):
             max_voxels = self.max_voxels[1]
 
         return voxelization(input, self.voxel_size, self.point_cloud_range,
-                                 self.max_num_points, max_voxels,
-                                 self.deterministic)
+                            self.max_num_points, max_voxels,
+                            self.deterministic)
 
     def __repr__(self):
         s = self.__class__.__name__ + '('

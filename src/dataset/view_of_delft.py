@@ -122,7 +122,7 @@ class ViewOfDelft(Dataset):
             min_dist = torch.zeros((0, 1), dtype=torch.float32)
         
         radar_data = torch.cat([radar_data, min_dist], dim=-1)
-        
+
         if gt_bboxes_3d.shape[0] == 0:
             gt_bboxes_3d = np.zeros((1,7), dtype=np.float32)
         
