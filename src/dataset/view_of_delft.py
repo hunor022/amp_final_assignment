@@ -105,7 +105,7 @@ class ViewOfDelft(Dataset):
             labels=gt_labels_3d,
             split=self.split,
             rotation_range=(-0.20, 0.20),
-            keep_original=True,
+            keep_original=True, 
             flip_prob_y=0.5
         )
 

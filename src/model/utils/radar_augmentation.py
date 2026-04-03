@@ -1,7 +1,6 @@
 import numpy as np
 
-def random_rotation_augmentation(points, bboxes, labels=None, split='train',
-                                 rotation_range=(-np.pi/4, np.pi/4),
+def random_rotation_augmentation(points, bboxes, labels=None, split='train', rotation_range=(-np.pi/4, np.pi/4),
                                  keep_original=False, flip_prob_y=0.0):
     """
     Randomly rotate and flip point cloud and bounding boxes around the z-axis.
@@ -9,7 +8,7 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train',
     Args:
         points: np.ndarray of shape (N, 4) with columns [x, y, z, intensity]
         bboxes: np.ndarray of shape (M, 7) with columns [x, y, z, l, w, h, rotation]
-        labels: optional np.ndarray of shape (M,), class labels for bboxes
+        labels: optional np.ndarray of shape (M,) containing class labels
         split: dataset split. One of ['train', 'val', 'test']
         rotation_range: tuple (min_angle, max_angle) for random rotation in radians
         keep_original: if True, return both original and augmented samples; else return only augmented
