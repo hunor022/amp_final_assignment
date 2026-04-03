@@ -72,14 +72,8 @@ class CenterPoint(L.LightningModule):
     def voxelize(self, points):
         voxel_dict = dict()
         voxels, coors, num_points = [], [], []
-        voxel_doppler = []
         for i, res in enumerate(points):
-            voxel_out = self.voxel_layer(res.cuda())
-            if isinstance(voxel_out, tuple) and len(voxel_out) == 4:
-                res_voxels, res_coors, res_num_points, res_voxel_doppler = voxel_out
-                voxel_doppler.append(res_voxel_doppler)
-            else:
-                res_voxels, res_coors, res_num_points = voxel_out
+            res_voxels, res_coors, res_num_points = self.voxel_layer(res.cuda())
             res_coors = F.pad(res_coors, (1, 0), mode='constant', value=i)
             voxels.append(res_voxels)
             coors.append(res_coors)
@@ -92,8 +86,6 @@ class CenterPoint(L.LightningModule):
         voxel_dict['voxels'] = voxels
         voxel_dict['num_points'] = num_points
         voxel_dict['coors'] = coors
-        if len(voxel_doppler) > 0:
-            voxel_dict['voxel_doppler'] = torch.cat(voxel_doppler, dim=0)
 
         return voxel_dict
     
@@ -104,9 +96,8 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-        voxel_doppler = voxel_dict.get('voxel_doppler', None)
 
-        voxel_features = self.voxel_encoder(voxels, num_points, coors, voxel_doppler)
+        voxel_features = self.voxel_encoder(voxels, num_points, coors)
         bs = coors[-1,0].item() + 1
         bev_feats = self.middle_encoder(voxel_features, coors, bs)        
         backbone_feats = self.backbone(bev_feats)

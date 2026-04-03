@@ -37,14 +37,10 @@ class PillarFeatureNet(nn.Module):
                  voxel_size=(0.2, 0.2, 4),
                  point_cloud_range=(0, -40, -3, 70.4, 40, 1),
                  mode='max',
-                 legacy=True,
-                 use_voxel_doppler=False):
+                 legacy=True):
         super().__init__()
         assert len(feat_channels) > 0
         self.legacy = legacy
-        self.use_voxel_doppler = use_voxel_doppler
-        if self.use_voxel_doppler:
-            in_channels += 1
         if with_cluster_center:
             in_channels += 3
         if with_voxel_center:
@@ -81,7 +77,7 @@ class PillarFeatureNet(nn.Module):
         self.y_offset = self.vy / 2 + point_cloud_range[1]
         self.point_cloud_range = point_cloud_range
 
-    def forward(self, features, num_points, coors, voxel_doppler=None):
+    def forward(self, features, num_points, coors):
         """Forward function.
 
         Args:
@@ -93,12 +89,6 @@ class PillarFeatureNet(nn.Module):
         Returns:
             torch.Tensor: Features of pillars.
         """
-        if self.use_voxel_doppler:
-            if voxel_doppler is None:
-                voxel_doppler = features.new_zeros((features.size(0), ))
-            voxel_doppler = voxel_doppler.unsqueeze(1).unsqueeze(2).type_as(features)
-            voxel_doppler = voxel_doppler.expand(-1, features.size(1), 1)
-            features = torch.cat([features, voxel_doppler], dim=-1)
 
         features_ls = [features]
         # Find distance of x, y, and z from cluster center
