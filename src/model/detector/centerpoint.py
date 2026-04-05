@@ -1,8 +1,8 @@
 import os
 import tempfile
 import pickle
-import math
 from datetime import datetime
+import math
 
 import numpy as np 
 import torch
@@ -66,11 +66,7 @@ class CenterPoint(L.LightningModule):
         voxel_dict = dict()
         voxels, coors, num_points = [], [], []
         for i, res in enumerate(points):
-            voxel_out = self.voxel_layer(res.cuda())
-            if isinstance(voxel_out, tuple) and len(voxel_out) == 4:
-                res_voxels, res_coors, res_num_points, _ = voxel_out
-            else:
-                res_voxels, res_coors, res_num_points = voxel_out
+            res_voxels, res_coors, res_num_points = self.voxel_layer(res.cuda())
             res_coors = F.pad(res_coors, (1, 0), mode='constant', value=i)
             voxels.append(res_voxels)
             coors.append(res_coors)
@@ -93,7 +89,6 @@ class CenterPoint(L.LightningModule):
         voxels = voxel_dict['voxels']
         num_points = voxel_dict['num_points']
         coors = voxel_dict['coors']
-
         voxel_features = self.voxel_encoder(voxels, num_points, coors)
         bs = coors[-1,0].item() + 1
         bev_feats = self.middle_encoder(voxel_features, coors, bs)        
@@ -161,7 +156,6 @@ class CenterPoint(L.LightningModule):
                 'name': 'lr',
             }
         }
-    
     
     def validation_step(self, batch, batch_idx):
         assert len(batch['pts']) == 1, 'Batch size should be 1 for validation'

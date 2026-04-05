@@ -1,6 +1,7 @@
 import numpy as np
 
-def random_rotation_augmentation(points, bboxes, labels=None, split='train', rotation_range=(-np.pi/4, np.pi/4),
+def random_rotation_augmentation(points, bboxes, labels=None, split='train',
+                                 rotation_range=(-np.pi/4, np.pi/4),
                                  keep_original=False, flip_prob_y=0.0):
     """
     Randomly rotate and flip point cloud and bounding boxes around the z-axis.
@@ -8,7 +9,7 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train', rot
     Args:
         points: np.ndarray of shape (N, 4) with columns [x, y, z, intensity]
         bboxes: np.ndarray of shape (M, 7) with columns [x, y, z, l, w, h, rotation]
-        labels: optional np.ndarray of shape (M,) containing class labels
+        labels: optional np.ndarray of shape (M,), class labels for bboxes
         split: dataset split. One of ['train', 'val', 'test']
         rotation_range: tuple (min_angle, max_angle) for random rotation in radians
         keep_original: if True, return both original and augmented samples; else return only augmented
@@ -33,6 +34,9 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train', rot
 
     points_aug = points.copy()
     bboxes_aug = bboxes.copy()
+    points_flip = points.copy()
+    bboxes_flip = bboxes.copy()
+
     if labels is not None:
         labels_aug = np.array(labels, copy=True)
         if bboxes.shape[0] == 0:
@@ -47,11 +51,6 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train', rot
             )
     else:
         labels_aug = None
-
-    points_flip = points.copy()
-    bboxes_flip = bboxes.copy()
-    points_aug_flip = points.copy()
-    bboxes_aug_flip = bboxes.copy()
 
     if split != 'train':
         if labels_aug is not None:
@@ -69,6 +68,9 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train', rot
     
     # Rotate point cloud xy coordinates (keep z and intensity unchanged)
     points_aug[:, :2] = points_aug[:, :2] @ rot_matrix.T
+
+    points_aug_flip = points_aug.copy()
+    bboxes_aug_flip = bboxes_aug.copy()
 
     # Apply random flips to point cloud
     flip_y = np.random.rand() < flip_prob_y
@@ -90,6 +92,7 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train', rot
             bboxes_flip[:, 1] = -bboxes_flip[:, 1]
             bboxes_flip[:, 6] = np.pi - bboxes_flip[:, 6]
     
+    # If keep_original is True, stack original and augmented samples together; otherwise return only augmented samples.
     if keep_original:
         if flip_y:
             points_stacked = np.vstack([points, points_aug, points_flip, points_aug_flip])

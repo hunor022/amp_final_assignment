@@ -135,6 +135,5 @@ class PillarFeatureNet(nn.Module):
 
         for pfn in self.pfn_layers:
             features = pfn(features, num_points)
-        features = features.squeeze(1)
 
-        return features
+        return features.squeeze(1)

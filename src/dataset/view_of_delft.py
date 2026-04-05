@@ -106,23 +106,10 @@ class ViewOfDelft(Dataset):
             split=self.split,
             rotation_range=(-0.20, 0.20),
             keep_original=True, 
-            flip_prob_y=0.5
+            flip_prob_y=0.0
         )
 
         radar_data = torch.tensor(radar_data)
-
-        if radar_data.shape[0] > 1:
-            # Cartesian Nearest Neighbor Distance
-            coords = radar_data[:, :3]  # x, y, z
-            dist_matrix = torch.cdist(coords, coords)
-            dist_matrix.fill_diagonal_(float('inf'))
-            min_dist, _ = torch.min(dist_matrix, dim=1, keepdim=True)
-        elif radar_data.shape[0] == 1:
-            min_dist = torch.zeros((1, 1), dtype=torch.float32)
-        else:
-            min_dist = torch.zeros((0, 1), dtype=torch.float32)
-        
-        radar_data = torch.cat([radar_data, min_dist], dim=-1)
 
         if gt_bboxes_3d.shape[0] == 0:
             gt_bboxes_3d = np.zeros((1,7), dtype=np.float32)

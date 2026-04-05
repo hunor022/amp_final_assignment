@@ -28,21 +28,23 @@ class SECOND(nn.Module):
         blocks = []
         for i, layer_num in enumerate(layer_nums):
             block = [
-                Conv2d(
-                    in_filters[i],
-                    out_channels[i],
-                    3,
-                    stride=layer_strides[i],
-                    bias=False,
-                    padding=1),
+                Conv2d(in_filters[i],
+                       out_channels[i],
+                       3,
+                       stride=layer_strides[i],
+                       padding=1, 
+                       bias=False),
                 BatchNorm2d(out_channels[i], eps=1e-3, momentum=0.01),
                 nn.ReLU(inplace=True),
             ]
-            for _ in range(layer_num):
+            for j in range(layer_num):
                 block.append(
-                    Conv2d(out_channels[i], out_channels[i], 3, padding=1, bias=False))
-                block.append(
-                    BatchNorm2d(out_channels[i], eps=1e-3, momentum=0.01))
+                    Conv2d(out_channels[i],
+                       out_channels[i],
+                       3,
+                       padding=1, 
+                       bias=False),)
+                block.append(BatchNorm2d(out_channels[i], eps=1e-3, momentum=0.01))
                 block.append(nn.ReLU(inplace=True))
 
             block = nn.Sequential(*block)
