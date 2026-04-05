@@ -1,7 +1,6 @@
 import os
 import numpy as np
-from src.model.utils import LiDARInstance3DBoxes
-from src.model.utils import random_rotation_augmentation
+from src.model.utils import LiDARInstance3DBoxes, random_rotation_augmentation
 
 import torch
 from torch.utils.data import Dataset
@@ -99,16 +98,17 @@ class ViewOfDelft(Dataset):
             gt_labels_3d = np.array(gt_labels_3d_list, dtype=np.int64)
             gt_bboxes_3d = np.stack(gt_bboxes_3d_list, axis=0)
 
-        radar_data, gt_bboxes_3d, gt_labels_3d = random_rotation_augmentation(
-            radar_data,
-            gt_bboxes_3d,
-            labels=gt_labels_3d,
-            split=self.split,
-            rotation_range=(-0.20, 0.20),
-            keep_original=True, 
-            flip_prob_y=0.0
-        )
-
+        if radar_data.shape[0] > 0:
+            radar_data, gt_bboxes_3d, gt_labels_3d = random_rotation_augmentation(
+                radar_data,
+                gt_bboxes_3d,
+                labels=gt_labels_3d,
+                split=self.split,
+                rotation_range=(-0.20, 0.20),
+                keep_original=True, 
+                flip_prob_y=0.5
+            )
+            
         radar_data = torch.tensor(radar_data)
 
         if gt_bboxes_3d.shape[0] == 0:

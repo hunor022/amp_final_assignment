@@ -47,6 +47,7 @@ class PillarFeatureNet(nn.Module):
             in_channels += 2
         if with_distance:
             in_channels += 1
+        
         self._with_distance = with_distance
         self._with_cluster_center = with_cluster_center
         self._with_voxel_center = with_voxel_center
@@ -135,5 +136,6 @@ class PillarFeatureNet(nn.Module):
 
         for pfn in self.pfn_layers:
             features = pfn(features, num_points)
+        features = features.squeeze(1)
 
-        return features.squeeze(1)
+        return features

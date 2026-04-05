@@ -70,7 +70,7 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train',
     points_aug[:, :2] = points_aug[:, :2] @ rot_matrix.T
 
     points_aug_flip = points_aug.copy()
-    bboxes_aug_flip = bboxes_aug.copy()
+    
 
     # Apply random flips to point cloud
     flip_y = np.random.rand() < flip_prob_y
@@ -85,6 +85,7 @@ def random_rotation_augmentation(points, bboxes, labels=None, split='train',
         bboxes_aug[:, :2] = bboxes_aug[:, :2] @ rot_matrix.T
         bboxes_aug[:, 6] = bboxes_aug[:, 6] + theta
         
+        bboxes_aug_flip = bboxes_aug.copy()
         # Apply flips to augmented and original bounding boxes
         if flip_y:
             bboxes_aug_flip[:, 1] = -bboxes_aug[:, 1]
